@@ -5,7 +5,7 @@ use tokio::sync::mpsc;
 use serde::Deserialize;
 
 pub struct Room {id:Uuid, owner:Uuid, connection:Uuid, name:String, sender:mpsc::Sender<Value>, peers:HashMap<String,mpsc::Sender<Value>>}
-impl Room {pub fn close(&self){let _=self.sender.try_send(json!({"t":"closed"}));for peer in self.peers.values(){let _=peer.try_send(json!({"t":"closed"}));}}
+impl Room {pub fn close(&self){let _=self.sender.try_send(json!({"t":"closed"}));for peer in self.peers.values(){let _=peer.try_send(json!({"t":"closed"}));}}}
 enum Role {Host{code:String,connection:Uuid,id:Uuid},Guest{code:String,id:String}}
 #[derive(Deserialize)]pub struct Has {code:String}
 pub async fn has_room(State(app):State<App>,Query(q):Query<Has>)->Json<Value>{Json(json!({"has":app.rooms.read().await.contains_key(&q.code.to_ascii_uppercase())}))}
@@ -105,3 +105,4 @@ async fn serve(app:App,mut socket:WebSocket){
  cleanup(&app,&role).await;let _=tokio::time::timeout(Duration::from_secs(2),sink.close()).await;
 }
 #[cfg(test)]mod tests{use super::*;#[test]fn code_validation(){assert!(valid_code("ABCD2345"));assert!(!valid_code("ab"));assert!(!valid_code("../../world"));}}
+
