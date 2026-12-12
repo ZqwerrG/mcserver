@@ -1,0 +1,8 @@
+[Unit]
+Description=WebMC total resource budget (2 CPU, 2 GiB)
+[Slice]
+CPUAccounting=yes
+CPUQuota=200%
+MemoryAccounting=yes
+MemoryMax=2G
+TasksMax=512

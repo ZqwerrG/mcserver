@@ -1,0 +1,5 @@
+services/webmc-api/target/
+deploy/docker/.env
+deploy/docker/.build/
+deploy/docker/backups/
+deploy/docker/*.log
