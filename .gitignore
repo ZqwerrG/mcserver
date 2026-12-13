@@ -1,5 +1,12 @@
 services/webmc-api/target/
+services/webmc-api/node_modules/
+services/webmc-api/data/
+services/webmc-api/.env
 deploy/docker/.env
 deploy/docker/.build/
 deploy/docker/backups/
 deploy/docker/*.log
+
+services/webmc-api/web/node_modules/
+services/webmc-api/web/dist/
+services/webmc-api/bin/

@@ -1,5 +1,3 @@
 services:
   api:
     cgroup_parent: webmc.slice
-  db:
-    cgroup_parent: webmc.slice

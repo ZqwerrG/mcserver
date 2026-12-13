@@ -1,4 +1,4 @@
-name: Build server image
+name: 构建 WebMC 服务器镜像
 
 on:
   push:
@@ -22,7 +22,7 @@ env:
 
 jobs:
   test:
-    name: Rust tests
+    name: 前端、Go 和 Node.js 检查（SQLite）
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -30,28 +30,97 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
+      - name: Install Node.js
+        uses: actions/setup-node@v4
         with:
-          toolchain: stable
-          components: rustfmt
-      - name: Generate lockfile
-        run: cargo generate-lockfile
-      - name: Format
-        run: cargo fmt --all
-      - name: Test
-        run: cargo test --locked --all-targets
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            services/webmc-api/package-lock.json
+            services/webmc-api/web/package-lock.json
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: services/webmc-api/go.mod
+          cache: false
+      - run: npm ci --no-audit --no-fund
+      - run: npm --prefix web ci --no-audit --no-fund
+      - run: npm run build
+      - run: go test ./...
+      - run: npm test
+
+  databases:
+    name: 数据库集成测试 (${{ matrix.database }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - database: PostgreSQL
+            image: postgres:17-alpine
+            port: 5432
+            url: postgres://webmc:webmc_test@127.0.0.1:5432/webmc
+            health: pg_isready -U webmc -d webmc
+          - database: MySQL
+            image: mysql:8.4
+            port: 3306
+            url: mysql://webmc:webmc_test@127.0.0.1:3306/webmc
+            health: mysqladmin ping -h 127.0.0.1 -pwebmc_root
+          - database: MariaDB
+            image: mariadb:11.4
+            port: 3306
+            url: mariadb://webmc:webmc_test@127.0.0.1:3306/webmc
+            health: healthcheck.sh --connect --innodb_initialized
+    services:
+      database:
+        image: ${{ matrix.image }}
+        env:
+          POSTGRES_DB: webmc
+          POSTGRES_USER: webmc
+          POSTGRES_PASSWORD: webmc_test
+          MYSQL_DATABASE: webmc
+          MYSQL_USER: webmc
+          MYSQL_PASSWORD: webmc_test
+          MYSQL_ROOT_PASSWORD: webmc_root
+        ports:
+          - ${{ matrix.port }}:${{ matrix.port }}
+        options: >-
+          --health-cmd "${{ matrix.health }}"
+          --health-start-period 30s
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 20
+    defaults:
+      run:
+        working-directory: services/webmc-api
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            services/webmc-api/package-lock.json
+            services/webmc-api/web/package-lock.json
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: services/webmc-api/go.mod
+          cache: false
+      - run: npm ci --no-audit --no-fund
+      - run: npm --prefix web ci --no-audit --no-fund
+      - run: npm run build
+      - run: npm test
+        env:
+          TEST_DATABASE_URL: ${{ matrix.url }}
 
   image:
-    name: Publish GHCR image
-    needs: test
+    name: 发布 GHCR 镜像
+    needs: [test, databases]
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-      - name: Generate lockfile
-        working-directory: services/webmc-api
-        run: cargo generate-lockfile
       - name: Set up Buildx
         uses: docker/setup-buildx-action@v3
       - name: Log in to GHCR
@@ -80,4 +149,3 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=webmc-api
           cache-to: type=gha,mode=max,scope=webmc-api
-

@@ -1,0 +1,25 @@
+.admin-main { width: min(1120px, calc(100% - 40px)); margin: 48px auto 70px; color: var(--text); font-size: 14px }
+.admin-main h1 { font-size: clamp(34px, 5vw, 46px); margin: 12px 0 0 }
+.admin-main h2 { font-size: 21px; margin: 0 }
+.admin-main small { display: block; margin-top: 4px; color: var(--muted); font-size: 12px }
+.admin-main select { margin-left: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--text); padding: 8px }
+.admin-main .heading, .admin-main .pager, .admin-main .tools, .admin-main .switch { display: flex; align-items: center; gap: 12px }
+.admin-main .heading, .admin-main .pager { justify-content: space-between; flex-wrap: wrap }
+.admin-main .feedback { margin-block: 12px 24px; color: var(--muted) }
+.admin-main .feedback.error { color: var(--danger) }
+.admin-main section { padding: clamp(18px, 3.5vw, 30px); margin-bottom: 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface) }
+.admin-main form { display: grid; grid-template-columns: minmax(210px, 1fr) minmax(230px, 1fr) auto; gap: 24px; align-items: end; margin-top: 22px }
+.admin-main form label > span:first-child { display: block; margin-bottom: 6px }
+.admin-main .tools { width: min(100%, 380px) }
+.admin-main .table-wrap { overflow-x: auto; margin: 20px 0 15px; border: 1px solid var(--line); border-radius: 6px }
+.admin-main table { width: 100%; min-width: 730px; border-collapse: collapse; text-align: left; font-size: 13px }
+.admin-main th, .admin-main td { padding: 12px 16px }
+.admin-main th { font-weight: 500; background: var(--panel); color: var(--muted) }
+.admin-main td { border-top: 1px solid var(--line) }
+.admin-main td small { font: 11px ui-monospace, monospace }
+.admin-main tbody tr:hover { background: #15303a }
+@media (max-width: 780px) {
+  .admin-main { width: calc(100% - 28px); margin-top: 28px }
+  .admin-main form { grid-template-columns: 1fr; gap: 18px }
+  .admin-main .tools { width: 100% }
+}

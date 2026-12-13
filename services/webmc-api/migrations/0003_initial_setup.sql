@@ -1,0 +1,10 @@
+ALTER TABLE accounts ADD COLUMN is_admin BOOLEAN NOT NULL DEFAULT FALSE;
+CREATE TABLE server_config (
+ id SMALLINT PRIMARY KEY CHECK (id = 1),
+ setup_complete BOOLEAN NOT NULL DEFAULT FALSE,
+ setup_token_hash CHAR(64),
+ site_name TEXT NOT NULL DEFAULT 'WebMC',
+ registration_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+ updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+INSERT INTO server_config(id) VALUES (1) ON CONFLICT (id) DO NOTHING;

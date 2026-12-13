@@ -7,18 +7,21 @@ services:
     ports:
       - "${APP_BIND:-127.0.0.1}:${APP_PORT:-18080}:8080"
     environment:
-      DATABASE_URL: "postgres://webmc:${POSTGRES_PASSWORD:?run deploy.sh first}@db:5432/webmc"
+      NODE_ENV: production
+      NODE_OPTIONS: --max-old-space-size=320
+      DATABASE_URL: "${DATABASE_URL:-sqlite:/data/webmc.sqlite}"
       PORT: "8080"
-      RUST_LOG: "webmc_account_service=info,warn"
       ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:-}"
+      PUBLIC_ORIGIN: "${PUBLIC_ORIGIN:-}"
+      TRUSTED_PROXY_IPS: "${TRUSTED_PROXY_IPS:-}"
       TRUST_PROXY_HEADERS: "${TRUST_PROXY_HEADERS:-false}"
       WEBDAV_URL: "${WEBDAV_URL:-}"
       WEBDAV_USERNAME: "${WEBDAV_USERNAME:-}"
       WEBDAV_PASSWORD: "${WEBDAV_PASSWORD:-}"
+      WEBDAV_ALLOW_HTTP: "${WEBDAV_ALLOW_HTTP:-false}"
       ICE_SERVERS_JSON: '${ICE_SERVERS_JSON:-[{"urls":["stun:stun.cloudflare.com:3478"]}]}'
-    depends_on:
-      db:
-        condition: service_healthy
+    volumes:
+      - data:/data
     cpus: 1.0
     mem_limit: 512m
     memswap_limit: 512m
@@ -29,55 +32,10 @@ services:
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     stop_grace_period: 20s
-    logging: &logging
+    logging:
       driver: json-file
       options:
         max-size: "10m"
         max-file: "3"
-  db:
-    image: postgres:17-alpine
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: webmc
-      POSTGRES_USER: webmc
-      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?run deploy.sh first}"
-      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=trust"
-    command:
-      - postgres
-      - -c
-      - shared_buffers=128MB
-      - -c
-      - work_mem=4MB
-      - -c
-      - maintenance_work_mem=64MB
-      - -c
-      - effective_cache_size=512MB
-      - -c
-      - max_connections=20
-      - -c
-      - max_wal_size=256MB
-      - -c
-      - min_wal_size=80MB
-      - -c
-      - wal_compression=on
-      - -c
-      - jit=off
-      - -c
-      - password_encryption=scram-sha-256
-    volumes:
-      - postgres:/var/lib/postgresql/data
-    cpus: 1.0
-    mem_limit: 768m
-    memswap_limit: 768m
-    pids_limit: 128
-    shm_size: 128m
-    security_opt: [no-new-privileges:true]
-    healthcheck:
-      test: [CMD-SHELL, "pg_isready -U webmc -d webmc"]
-      interval: 10s
-      timeout: 3s
-      retries: 10
-    logging: *logging
 volumes:
-  postgres:
-
+  data:

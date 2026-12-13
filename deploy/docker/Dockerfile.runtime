@@ -1,7 +1,0 @@
-FROM debian:bookworm-slim
-COPY .build/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
-COPY .build/webmc-account-service /usr/local/bin/webmc-api
-USER 65532:65532
-EXPOSE 8080
-HEALTHCHECK --interval=30s --timeout=6s --start-period=15s --retries=3 CMD ["/usr/local/bin/webmc-api", "healthcheck"]
-ENTRYPOINT ["/usr/local/bin/webmc-api"]

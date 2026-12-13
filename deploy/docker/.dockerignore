@@ -1,5 +1,0 @@
-*
-!.build/
-!.build/webmc-account-service
-!.build/ca-certificates.crt
-!Dockerfile.runtime
