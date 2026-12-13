@@ -1,0 +1,86 @@
+# 2 核 / 2 GiB，Linux amd64，Docker Compose 2.23.1+
+name: webmc-pg
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  api:
+    image: ${WEBMC_IMAGE:-ghcr.io/zqwerrg/mcserver:sha-9ac9a304d7cd9a5af2ff20ac3fa382711e4f1313}
+    restart: unless-stopped
+    init: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${APP_PORT:-18080}:8080"
+    environment:
+      DATABASE_URL: "postgres://webmc:${WEBMC_DB_PASSWORD:?请在 .env 设置十六进制应用密码}@postgres:5432/webmc"
+      NODE_OPTIONS: --max-old-space-size=384
+      PUBLIC_ORIGIN: "${PUBLIC_ORIGIN:-}"
+      ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:-}"
+      TRUST_PROXY_HEADERS: "${TRUST_PROXY_HEADERS:-false}"
+      TRUSTED_PROXY_IPS: "${TRUSTED_PROXY_IPS:-}"
+      WEBDAV_URL: "${WEBDAV_URL:-}"
+      WEBDAV_USERNAME: "${WEBDAV_USERNAME:-}"
+      WEBDAV_PASSWORD: "${WEBDAV_PASSWORD:-}"
+    cpus: 1.0
+    mem_limit: 768m
+    memswap_limit: 768m
+    pids_limit: 128
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 20s
+    logging: *logging
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: webmc
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?请在 .env 设置数据库管理员密码}"
+      WEBMC_DB_PASSWORD: "${WEBMC_DB_PASSWORD:?请在 .env 设置十六进制应用密码}"
+    command:
+      - postgres
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - max_connections=20
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=32MB
+    configs:
+      - source: init_webmc
+        target: /docker-entrypoint-initdb.d/01-webmc.sql
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "webmc", "-d", "webmc"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 20s
+    cpus: 0.75
+    mem_limit: 768m
+    memswap_limit: 768m
+    shm_size: 128m
+    stop_grace_period: 60s
+    logging: *logging
+
+# 仅空数据卷首次启动时执行。应用以普通角色运行，并自行迁移数据表。
+configs:
+  init_webmc:
+    content: |
+      \getenv app_password WEBMC_DB_PASSWORD
+      CREATE ROLE webmc LOGIN PASSWORD :'app_password';
+      GRANT USAGE, CREATE ON SCHEMA public TO webmc;
+
+volumes:
+  pgdata:

@@ -1,5 +1,7 @@
 # WebMC 单容器部署说明
 
+要在 2 核、2 GiB 服务器上同时运行 WebMC 和 PostgreSQL 17，请使用[独立的 PostgreSQL 部署方案](postgres/README.md)。
+
 镜像 ghcr.io/zqwerrg/mcserver:latest 包含账户 API、WebRTC 信令和 WebDAV 存档代理。游戏世界运行在浏览器中。
 
 同一镜像内包含 Vue 3 和 Naive UI 管理后台、编译好的 TypeScript 页面脚本以及 Go 存档程序。Node.js 提供静态资源，并在上传和下载时通过标准输入输出与 Go 程序通信。无需新增端口或独立前端服务。

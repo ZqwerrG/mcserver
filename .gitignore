@@ -3,6 +3,8 @@ services/webmc-api/node_modules/
 services/webmc-api/data/
 services/webmc-api/.env
 deploy/docker/.env
+deploy/docker/postgres/.env
+deploy/docker/postgres/backups/
 deploy/docker/.build/
 deploy/docker/backups/
 deploy/docker/*.log
