@@ -110,9 +110,21 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm --prefix web ci --no-audit --no-fund
       - run: npm run build
-      - run: npm test
+      - name: 运行数据库集成测试
+        shell: bash
         env:
           TEST_DATABASE_URL: ${{ matrix.url }}
+          DB_CONTAINER: ${{ job.services.database.id }}
+        run: |
+          if [[ "$TEST_DATABASE_URL" == mysql://* ]]; then
+            # 从本次测试容器读取可信公钥，供 caching_sha2_password 首次认证使用。
+            TEST_DATABASE_URL=$(docker exec "$DB_CONTAINER" cat /var/lib/mysql/public_key.pem | node -e '
+              const url = new URL(process.env.TEST_DATABASE_URL);
+              url.searchParams.set("serverPublicKey", require("node:fs").readFileSync(0, "utf8"));
+              console.log(url.href);
+            ')
+          fi
+          npm test
 
   image:
     name: 发布 GHCR 镜像
